@@ -4,7 +4,7 @@ import { defineConfig, loadEnv } from 'vite'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
-
+console.log("BUILD API URL:", env.VITE_API_URL);
   return {
     plugins: [react()],
     define: {
