@@ -227,18 +227,20 @@ public class AuthService {
 
         try {
             emailService.sendResetOtp(userEmail, otp);
-        } catch (Exception e) {
+        }catch (Exception e) {
 
-            user.setResetOtpHash(null);
-            user.setResetOtpExpiry(null);
-            userRepository.save(user);
+        System.err.println("EMAIL SENDING FAILED:");
+        e.printStackTrace();
 
-            throw new ResponseStatusException(
-                    HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Unable to send reset email. Please try again later."
-            );
-        }
+        user.setResetOtpHash(null);
+        user.setResetOtpExpiry(null);
+        userRepository.save(user);
 
+        throw new ResponseStatusException(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "Unable to send reset email. Please try again later."
+        );
+    }
         return "If the email is registered, a reset OTP will be sent.";
     }
 
