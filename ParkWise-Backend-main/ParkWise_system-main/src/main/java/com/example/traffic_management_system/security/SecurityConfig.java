@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -16,8 +17,6 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import com.example.traffic_management_system.security.JwtAuthenticationFilter;
-
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -25,8 +24,7 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    public SecurityConfig(
-            JwtAuthenticationFilter jwtAuthenticationFilter) {
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
     }
 
@@ -35,30 +33,19 @@ public class SecurityConfig {
             throws Exception {
 
         http
-                .cors(cors ->
-                        cors.configurationSource(corsConfigurationSource())
-                )
-
+                .cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf.disable())
-
                 .formLogin(form -> form.disable())
-
                 .httpBasic(basic -> basic.disable())
 
                 .sessionManagement(session ->
-                        session.sessionCreationPolicy(
-                                SessionCreationPolicy.STATELESS
-                        )
+                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
 
                 .authorizeHttpRequests(auth -> auth
 
-                        // CORS preflight
-                        .requestMatchers(
-                                HttpMethod.OPTIONS, "/**"
-                        ).permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-                        // Authentication and Forgot Password
                         .requestMatchers(
                                 "/auth/login",
                                 "/auth/refresh",
@@ -66,59 +53,35 @@ public class SecurityConfig {
                                 "/auth/reset-password"
                         ).permitAll()
 
-                        // User registration
-                        .requestMatchers(
-                                HttpMethod.POST, "/users"
-                        ).permitAll()
+                        .requestMatchers(HttpMethod.POST, "/users").permitAll()
 
-                        // Officer management
-                        .requestMatchers(
-                                HttpMethod.GET, "/auth/officers"
-                        ).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/auth/officers")
+                        .hasRole("ADMIN")
 
-                        .requestMatchers(
-                                HttpMethod.POST, "/auth/officers"
-                        ).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/auth/officers")
+                        .hasRole("ADMIN")
 
-                        // QR verification: officer or admin only
-                        .requestMatchers(
-                                HttpMethod.POST, "/bookings/verify-qr"
-                        ).hasAnyRole("TRAFFIC_OFFICER", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/bookings/verify-qr")
+                        .hasAnyRole("TRAFFIC_OFFICER", "ADMIN")
 
-                        // Current user
-                        .requestMatchers(
-                                HttpMethod.GET, "/users/me"
-                        ).hasAnyRole("USER", "ADMIN", "TRAFFIC_OFFICER")
+                        .requestMatchers(HttpMethod.GET, "/users/me")
+                        .hasAnyRole("USER", "ADMIN", "TRAFFIC_OFFICER")
 
-                        // User management
-                        .requestMatchers(
-                                "/users/**"
-                        ).hasAnyRole("TRAFFIC_OFFICER", "ADMIN")
+                        .requestMatchers("/users/**")
+                        .hasAnyRole("TRAFFIC_OFFICER", "ADMIN")
 
-                        // ML prediction APIs
-                        .requestMatchers(
-                                "/api/parking-predictions/**"
-                        ).permitAll()
+                        .requestMatchers("/api/parking-predictions/**").permitAll()
 
-                        // Parking lots
-                        .requestMatchers(
-                                HttpMethod.GET, "/parkinglots/**"
-                        ).hasAnyRole("USER", "ADMIN", "TRAFFIC_OFFICER")
+                        .requestMatchers(HttpMethod.GET, "/parkinglots/**")
+                        .hasAnyRole("USER", "ADMIN", "TRAFFIC_OFFICER")
 
-                        .requestMatchers(
-                                "/parkinglots/**"
-                        ).hasRole("ADMIN")
+                        .requestMatchers("/parkinglots/**").hasRole("ADMIN")
 
-                        // Parking slots
-                        .requestMatchers(
-                                HttpMethod.GET, "/parkingslots/**"
-                        ).hasAnyRole("USER", "ADMIN", "TRAFFIC_OFFICER")
+                        .requestMatchers(HttpMethod.GET, "/parkingslots/**")
+                        .hasAnyRole("USER", "ADMIN", "TRAFFIC_OFFICER")
 
-                        .requestMatchers(
-                                "/parkingslots/**"
-                        ).hasRole("ADMIN")
+                        .requestMatchers("/parkingslots/**").hasRole("ADMIN")
 
-                        // All other APIs require authentication
                         .anyRequest().authenticated()
                 )
 
@@ -138,7 +101,7 @@ public class SecurityConfig {
         configuration.setAllowedOrigins(List.of(
                 "http://localhost:5173",
                 "http://localhost:5174",
-                "https://parkwise-frontend-live.onrender.com"
+                "https://parkwise-frontend-production.onrender.com"
         ));
 
         configuration.setAllowedMethods(List.of(
