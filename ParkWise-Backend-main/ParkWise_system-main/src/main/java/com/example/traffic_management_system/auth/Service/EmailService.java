@@ -2,41 +2,52 @@
 package com.example.traffic_management_system.auth.Service;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.http.*;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+
+import java.util.*;
 
 @Service
 public class EmailService {
 
-    private final JavaMailSender mailSender;
+    @Value("${BREVO_API_KEY}")
+    private String apiKey;
 
-    @Value("${spring.mail.username}")
+    @Value("${BREVO_FROM_EMAIL}")
     private String senderEmail;
 
-    public EmailService(JavaMailSender mailSender) {
-        this.mailSender = mailSender;
-    }
+    private final RestTemplate restTemplate = new RestTemplate();
 
     public void sendResetOtp(String recipientEmail, String otp) {
 
-        SimpleMailMessage message = new SimpleMailMessage();
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("api-key", apiKey);
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.setAccept(Collections.singletonList(MediaType.APPLICATION_JSON));
 
-        message.setFrom(senderEmail);
-        message.setTo(recipientEmail);
-        message.setSubject("ParkWise - Password Reset OTP");
+        Map<String, Object> sender = new HashMap<>();
+        sender.put("name", "ParkWise");
+        sender.put("email", senderEmail);
 
-        message.setText(
-                "Hello,\n\n" +
-                        "We received a request to reset your ParkWise password.\n\n" +
-                        "Your password reset OTP is: " + otp + "\n\n" +
-                        "This OTP is valid for 5 minutes.\n" +
-                        "Do not share this OTP with anyone.\n\n" +
-                        "If you did not request this password reset, " +
-                        "please ignore this email.\n\n" +
-                        "Regards,\nParkWise Team"
+        Map<String, String> recipient = new HashMap<>();
+        recipient.put("email", recipientEmail);
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("sender", sender);
+        body.put("to", Collections.singletonList(recipient));
+        body.put("subject", "ParkWise - Password Reset OTP");
+        body.put("textContent",
+                "Your ParkWise password reset OTP is: " + otp +
+                        "\nThis OTP is valid for 5 minutes. Do not share it.");
+
+        HttpEntity<Map<String, Object>> request =
+                new HttpEntity<>(body, headers);
+
+        restTemplate.postForEntity(
+                "https://api.brevo.com/v3/smtp/email",
+                request,
+                String.class
         );
-
-        mailSender.send(message);
     }
 }
